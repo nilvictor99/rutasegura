@@ -1,0 +1,52 @@
+# =============================================================================
+# docker-compose — RutaSegura
+# Modo Docker: app aislada, autónoma, sin depender de lo instalado en el PC.
+# =============================================================================
+services:
+  # ---------------------------------------------------------------
+  # Desarrollo aislado (vite + hot reload)
+  # ---------------------------------------------------------------
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    container_name: rutasegura-dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tailwind.config.js:/app/tailwind.config.js
+      - ./postcss.config.js:/app/postcss.config.js
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./tsconfig.node.json:/app/tsconfig.node.json
+    environment:
+      - NODE_ENV=development
+      - PORT=5173
+    stdin_open: true
+    tty: true
+    networks:
+      - rutasegura-net
+
+  # ---------------------------------------------------------------
+  # Producción aislada (build + nginx)
+  # ---------------------------------------------------------------
+  prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: prod
+    container_name: rutasegura-prod
+    ports:
+      - "80:80"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - rutasegura-net
+
+networks:
+  rutasegura-net:
+    driver: bridge
