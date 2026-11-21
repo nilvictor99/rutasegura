@@ -5,10 +5,7 @@
  * archivo porque Vitest causa falsos positivos en ESLint, aunque TypeScript
  * resuelve los tipos correctamente en el build.
  */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-argument */
+
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import { QuestionNavigator } from './QuestionNavigator';

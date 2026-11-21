@@ -18,7 +18,13 @@
     "tags": ["negacion", "infraccion"],
     "difficulty": 2,
     "shuffleSafe": false,
-    "flags": { "negation": true, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [] },
+    "flags": {
+      "negation": true,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": []
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -41,7 +47,13 @@
     "tags": ["velocidad", "zona-escolar", "numero"],
     "difficulty": 2,
     "shuffleSafe": true,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [54, 55, 56, 57, 58, 59] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [54, 55, 56, 57, 58, 59]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -64,7 +76,13 @@
     "tags": ["señal", "R-6", "R-9", "girar"],
     "difficulty": 3,
     "shuffleSafe": true,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [4, 18] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [4, 18]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -87,7 +105,13 @@
     "tags": ["accidente", "plazo", "horas"],
     "difficulty": 2,
     "shuffleSafe": false,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": true, "similarTo": [153, 154, 155, 156, 157] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": true,
+      "similarTo": [153, 154, 155, 156, 157]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -99,7 +123,10 @@
       { "id": "a", "text": "Está prohibido arrojar objetos en la vía pública" },
       { "id": "b", "text": "El conductor debe mantener el vehículo con combustible necesario" },
       { "id": "c", "text": "Los vehículos deben circular con luces bajas las 24 horas del día" },
-      { "id": "d", "text": "En caso de agua en la calzada, tomar precauciones para no mojar a peatones" }
+      {
+        "id": "d",
+        "text": "En caso de agua en la calzada, tomar precauciones para no mojar a peatones"
+      }
     ],
     "correct": "c",
     "trapType": "negacion",
@@ -110,7 +137,13 @@
     "tags": ["luces", "negacion", "incorrecta"],
     "difficulty": 2,
     "shuffleSafe": true,
-    "flags": { "negation": true, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [159] },
+    "flags": {
+      "negation": true,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [159]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -133,7 +166,13 @@
     "tags": ["SOAT", "plazo", "horas"],
     "difficulty": 2,
     "shuffleSafe": true,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [164, 175] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [164, 175]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -156,7 +195,13 @@
     "tags": ["señal", "P-1A", "P-2A", "curva"],
     "difficulty": 3,
     "shuffleSafe": true,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [32, 33] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [32, 33]
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -179,7 +224,13 @@
     "tags": ["obligatorio", "excepto", "documentos"],
     "difficulty": 2,
     "shuffleSafe": false,
-    "flags": { "negation": true, "allOrNone": true, "combo": false, "fillBlank": false, "similarTo": [] },
+    "flags": {
+      "negation": true,
+      "allOrNone": true,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": []
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -202,7 +253,13 @@
     "tags": ["lectura", "atencion", "palabras-clave"],
     "difficulty": 1,
     "shuffleSafe": false,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": []
+    },
     "dataQuality": "ok",
     "notes": null
   },
@@ -225,7 +282,13 @@
     "tags": ["gráfico", "preferencia", "situación"],
     "difficulty": 3,
     "shuffleSafe": true,
-    "flags": { "negation": false, "allOrNone": false, "combo": false, "fillBlank": false, "similarTo": [187] },
+    "flags": {
+      "negation": false,
+      "allOrNone": false,
+      "combo": false,
+      "fillBlank": false,
+      "similarTo": [187]
+    },
     "dataQuality": "ok",
     "notes": null
   }
