@@ -1,7 +1,7 @@
 /**
  * ThemeProvider — Soporte para tema claro, oscuro y sistema.
- * Usa data-theme en <html> para controlar el tema sin flicker.
- * Tailwind darkMode: 'class' lee data-theme='dark' en html.
+ * Persiste la preferencia en localStorage y aplica el tema inicial antes del
+ * render desde index.html, para evitar el flash de tema claro.
  */
 import { createContext, useContext, useEffect, useState } from 'react';
 
@@ -15,6 +15,17 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+export const THEME_STORAGE_KEY = 'rutasegura-theme';
+
+function readStoredTheme(): Theme | null {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
@@ -22,7 +33,7 @@ export function ThemeProvider({
   children: React.ReactNode;
   defaultTheme?: Theme;
 }) {
-  const [theme, setTheme] = useState<Theme>(defaultTheme);
+  const [theme, setTheme] = useState<Theme>(() => readStoredTheme() ?? defaultTheme);
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
 
   useEffect(() => {
@@ -36,6 +47,11 @@ export function ThemeProvider({
             : 'light'
           : theme;
       setResolvedTheme(resolved);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch {
+        // Almacenamiento no disponible: el tema sigue aplicando en esta sesión.
+      }
       root.setAttribute('data-theme', resolved);
       if (resolved === 'dark') {
         root.classList.add('dark');

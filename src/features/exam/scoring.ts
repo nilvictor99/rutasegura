@@ -1,13 +1,12 @@
 import type { Question } from '@/data/schema';
+import { passingScoreFor, type ExamMode } from '@/config/exam.config';
 
 export interface ScoreConfig {
-  passingScore: number;
   pointsPerCorrect: number;
   penaltyPerIncorrect: number;
 }
 
 export const DEFAULT_SCORE_CONFIG: ScoreConfig = {
-  passingScore: 35,
   pointsPerCorrect: 1,
   penaltyPerIncorrect: 0,
 };
@@ -25,7 +24,8 @@ export interface ScoreResult {
 export function scoreExam(
   answers: Map<number, 'a' | 'b' | 'c' | 'd' | null>,
   questions: Question[],
-  config: ScoreConfig = DEFAULT_SCORE_CONFIG
+  config: ScoreConfig = DEFAULT_SCORE_CONFIG,
+  mode: ExamMode = 'oficial'
 ): ScoreResult {
   let correct = 0;
   let incorrect = 0;
@@ -33,7 +33,7 @@ export function scoreExam(
 
   for (const q of questions) {
     const ans = answers.get(q.id);
-    if (ans === null) {
+    if (ans == null) {
       blank++;
     } else if (ans === q.correct) {
       correct++;
@@ -44,8 +44,8 @@ export function scoreExam(
 
   const total = questions.length;
   const rawScore = correct * config.pointsPerCorrect - incorrect * config.penaltyPerIncorrect;
-  const scorePct = Math.round((rawScore / total) * 100);
-  const passed = correct >= config.passingScore;
+  const scorePct = total > 0 ? Math.round((rawScore / total) * 100) : 0;
+  const passed = total > 0 && correct >= passingScoreFor(mode, total);
 
   let level: ScoreResult['level'];
   if (scorePct < 60) level = 'critico';

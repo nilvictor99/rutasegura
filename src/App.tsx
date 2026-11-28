@@ -3,7 +3,7 @@
  * Simulador de evaluación de conocimientos para licencia de conducir Clase A – Categoría I (MTC Perú).
  * Diseño moderno con tema claro/oscuro/sistema.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import bank from '@/data/bank.v1.json';
 import trapBank from '@/data/traps.v1.json';
 import { ModeSelector } from '@/components/exam/ModeSelector';
@@ -16,13 +16,11 @@ import { ThemeProvider } from '@/components/ui/theme-provider';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { SettingsModal } from '@/features/settings/SettingsModal';
-import { ArrowRight, CarFront, Settings } from 'lucide-react';
+import { useExamStore } from '@/features/exam/store';
+import type { Question } from '@/data/schema';
+import { ArrowRight, CarFront, PlayCircle, Settings } from 'lucide-react';
 
-const HIGHLIGHTS: { value: string; label: string }[] = [
-  { value: '200', label: 'preguntas del balotario oficial' },
-  { value: '10–40 min', label: 'tiempo configurable' },
-  { value: '35', label: 'aprueban el examen oficial' },
-];
+const BANK_SIZE = Object.keys(bank).length;
 
 export default function App() {
   const [view, setView] = useState<
@@ -31,11 +29,16 @@ export default function App() {
 
   const [showConfirm, setShowConfirm] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const { attempt, examQuestions, finishExam, reset } = useExamStore();
 
-  useEffect(() => {
-    const win = window as unknown as { TRAP_BANK?: unknown[] };
-    win.TRAP_BANK = Object.values(trapBank);
-  }, []);
+  const hasResumableExam =
+    attempt !== null && !attempt.finishedAt && examQuestions.length > 0 && view === 'inicio';
+
+  const highlights = [
+    { value: String(BANK_SIZE), label: 'preguntas del balotario oficial' },
+    { value: '10–40 min', label: 'tiempo configurable' },
+    { value: '35/40', label: 'para aprobar el modo oficial' },
+  ];
 
   return (
     <ThemeProvider>
@@ -91,6 +94,22 @@ export default function App() {
                 Simulacros cronometrados, práctica por tema, modo trampa y repaso de errores con el
                 balotario oficial del MTC.
               </p>
+              {hasResumableExam && (
+                <div className="mx-auto mt-8 flex max-w-xl flex-col items-center justify-between gap-3 rounded-2xl bg-primary/10 p-4 text-left sm:flex-row">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      Tienes un examen en curso
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {examQuestions.length} preguntas · continúa donde lo dejaste
+                    </p>
+                  </div>
+                  <Button size="sm" onClick={() => setView('examen')}>
+                    <PlayCircle size={16} data-icon="inline-start" />
+                    Continuar
+                  </Button>
+                </div>
+              )}
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Button size="lg" onClick={() => setView('modo')} className="px-6">
                   Empezar a estudiar
@@ -114,7 +133,7 @@ export default function App() {
                 </Button>
               </div>
               <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
-                {HIGHLIGHTS.map(({ value, label }) => (
+                {highlights.map(({ value, label }) => (
                   <span
                     key={label}
                     className="rounded-full bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-elev"
@@ -129,11 +148,36 @@ export default function App() {
             </div>
           )}
 
-          {view === 'modo' && <ModeSelector bank={bank} onStart={() => setView('examen')} />}
+          {view === 'modo' && (
+            <ModeSelector
+              bank={Object.values(bank) as unknown as Question[]}
+              trapBank={Object.values(trapBank) as unknown as Question[]}
+              onStart={() => setView('examen')}
+            />
+          )}
 
-          {view === 'examen' && <ExamScreen onFinish={() => setShowConfirm(true)} />}
+          {view === 'examen' && (
+            <ExamScreen
+              onFinish={() => setShowConfirm(true)}
+              onTimeUp={() => {
+                setShowConfirm(false);
+                setView('resultados');
+              }}
+            />
+          )}
 
-          {view === 'resultados' && <ResultsScreen />}
+          {view === 'resultados' && (
+            <ResultsScreen
+              onBack={() => {
+                reset();
+                setView('inicio');
+              }}
+              onRestart={() => {
+                reset();
+                setView('modo');
+              }}
+            />
+          )}
 
           {view === 'dashboard' && <Dashboard />}
 
@@ -143,8 +187,10 @@ export default function App() {
             <ConfirmSubmit
               isOpen={showConfirm}
               onConfirm={() => {
-                setShowConfirm(false);
-                setView('resultados');
+                void finishExam().finally(() => {
+                  setShowConfirm(false);
+                  setView('resultados');
+                });
               }}
               onClose={() => setShowConfirm(false)}
             />

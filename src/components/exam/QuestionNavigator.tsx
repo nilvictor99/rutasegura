@@ -67,7 +67,7 @@ export function QuestionNavigator({
               key={q.id}
               onClick={() => onGoTo(i)}
               role="gridcell"
-              aria-checked={isCurrent}
+              aria-selected={isCurrent}
               aria-label={`Pregunta ${i + 1}${answered ? ', respondida' : ''}${isMarked ? ', marcada' : ''}`}
               className={`flex items-center justify-center rounded-xl transition-all duration-200 ${statusClass} ${ringClass}`}
               style={cellStyle}

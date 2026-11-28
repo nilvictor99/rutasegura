@@ -22,6 +22,11 @@ export function ThemeToggle() {
     dark: <Sun size={20} />,
     system: <Monitor size={20} />,
   };
+  const labels: Record<'light' | 'dark' | 'system', string> = {
+    light: 'Cambiar a tema oscuro',
+    dark: 'Cambiar a tema del sistema',
+    system: 'Cambiar a tema claro',
+  };
 
   return (
     <Button
@@ -33,6 +38,7 @@ export function ThemeToggle() {
         setTheme(next);
       }}
       title="Cambiar tema"
+      aria-label={labels[theme]}
       className="h-10 w-10"
     >
       {icons[theme]}

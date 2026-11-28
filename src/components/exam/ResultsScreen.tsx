@@ -1,21 +1,33 @@
 /**
  * ResultsScreen — Pantalla de resultados del examen.
  * Muestra puntaje, nivel, detalle por tema y revisión de respuestas.
- * Diseño moderno con superficies rellenas, sin cajas bordeadas.
  */
 import { motion } from 'framer-motion';
 import { useExamStore } from '@/features/exam/store';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Trophy, CheckCircle, X, AlertTriangle } from 'lucide-react';
+import { Trophy, CheckCircle, X, AlertTriangle, RotateCcw, House } from 'lucide-react';
 
-export function ResultsScreen() {
-  const { attempt, examQuestions, answers, reset } = useExamStore();
+interface ResultsScreenProps {
+  onBack: () => void;
+  onRestart: () => void;
+}
+
+export function ResultsScreen({ onBack, onRestart }: ResultsScreenProps) {
+  const { attempt, examQuestions, answers, passingScore } = useExamStore();
 
   if (!attempt) return null;
 
   const passed = attempt.passed ?? false;
   const scorePct = attempt.scorePct;
+  const isOfficial = attempt.mode === 'oficial';
+  const statusTitle = isOfficial
+    ? passed
+      ? '¡Aprobado!'
+      : 'Desaprobado'
+    : passed
+      ? '¡Meta alcanzada!'
+      : 'Sigue practicando';
 
   const reviewByTopic = examQuestions.reduce(
     (acc, q) => {
@@ -37,6 +49,11 @@ export function ResultsScreen() {
     {
       label: 'Tiempo',
       value: `${Math.floor(attempt.durationSec / 60)}:${String(attempt.durationSec % 60).padStart(2, '0')}`,
+      tone: 'text-foreground',
+    },
+    {
+      label: isOfficial ? 'Umbral oficial' : 'Meta del modo',
+      value: `${passingScore()} correctas`,
       tone: 'text-foreground',
     },
   ];
@@ -64,23 +81,28 @@ export function ResultsScreen() {
         >
           {scorePct}%
         </motion.div>
-        <h3
+        <h1
           className={`mt-1 font-heading text-xl font-medium tracking-tight ${
             passed ? 'text-green-800 dark:text-green-400' : 'text-red-800 dark:text-red-400'
           }`}
         >
-          {passed ? '¡Aprobado!' : 'Desaprobado'}
-        </h3>
+          {statusTitle}
+        </h1>
         <p className="mt-2 text-muted-foreground">
           {attempt.correct} de {attempt.total} respuestas correctas
         </p>
+        {!isOfficial && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Entrenamiento: no equivale a la aprobación oficial del MTC.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-5">
-          <h4 className="mb-2 font-heading text-base font-medium tracking-tight text-foreground">
+          <h2 className="mb-2 font-heading text-base font-medium tracking-tight text-foreground">
             Detalle
-          </h4>
+          </h2>
           <div className="divide-y divide-border/60">
             {detailRows.map(({ label, value, tone }) => (
               <div key={label} className="flex justify-between py-2 text-sm">
@@ -91,9 +113,9 @@ export function ResultsScreen() {
           </div>
         </Card>
         <Card className="p-5">
-          <h4 className="mb-3 font-heading text-base font-medium tracking-tight text-foreground">
+          <h2 className="mb-3 font-heading text-base font-medium tracking-tight text-foreground">
             Rendimiento por tema
-          </h4>
+          </h2>
           <div className="space-y-3">
             {Object.entries(reviewByTopic).map(([topic, stats]) => {
               const pct = Math.round((stats.correct / stats.total) * 100);
@@ -109,7 +131,7 @@ export function ResultsScreen() {
                     <div
                       className="h-full rounded-full bg-foreground transition-all duration-700"
                       style={{ width: `${pct}%` }}
-                    ></div>
+                    />
                   </div>
                 </div>
               );
@@ -120,10 +142,10 @@ export function ResultsScreen() {
 
       {attempt.mode === 'trampa' && (
         <Card className="bg-amber-50 p-6 dark:bg-amber-900/10">
-          <h4 className="mb-3 flex items-center gap-2 font-heading text-base font-medium tracking-tight text-amber-900 dark:text-amber-300">
+          <h2 className="mb-3 flex items-center gap-2 font-heading text-base font-medium tracking-tight text-amber-900 dark:text-amber-300">
             <AlertTriangle size={20} strokeWidth={2} />
             Estadísticas de trampa
-          </h4>
+          </h2>
           <div className="divide-y divide-amber-900/10 dark:divide-amber-300/10">
             <div className="flex justify-between py-2 text-sm">
               <span className="text-amber-700 dark:text-amber-300">Caída en trampa</span>
@@ -157,9 +179,9 @@ export function ResultsScreen() {
       )}
 
       <Card className="p-5">
-        <h4 className="mb-4 font-heading text-base font-medium tracking-tight text-foreground">
+        <h2 className="mb-4 font-heading text-base font-medium tracking-tight text-foreground">
           Revisión de respuestas
-        </h4>
+        </h2>
         <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
           {examQuestions.map((q) => {
             const ans = answers.get(q.id);
@@ -201,9 +223,15 @@ export function ResultsScreen() {
                     ) : (
                       <span className="text-amber-700 dark:text-amber-400">En blanco</span>
                     )}
-                    {correct
-                      ? ''
-                      : ` · Correcta: <span className="font-semibold text-green-700 dark:text-green-400">${q.correct.toUpperCase()}</span>`}
+                    {correct ? '' : ' · '}
+                    {!correct && (
+                      <>
+                        Correcta:{' '}
+                        <span className="font-semibold text-green-700 dark:text-green-400">
+                          {q.correct.toUpperCase()}
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -212,11 +240,13 @@ export function ResultsScreen() {
         </div>
       </Card>
 
-      <div className="flex gap-3">
-        <Button onClick={reset} className="flex-1">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button onClick={onRestart} className="flex-1">
+          <RotateCcw size={16} data-icon="inline-start" />
           Nuevo examen
         </Button>
-        <Button variant="outline" className="flex-1">
+        <Button variant="outline" onClick={onBack} className="flex-1">
+          <House size={16} data-icon="inline-start" />
           Volver al inicio
         </Button>
       </div>

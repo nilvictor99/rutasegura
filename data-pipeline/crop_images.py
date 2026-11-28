@@ -39,7 +39,7 @@ def crop_images():
                 im.save(out_path, "WEBP", quality=85, method=6)
                 saved += 1
             except Exception as e:
-                print(f"ADVERTENCIA: no se pudo recortar pagina {page_num} imagen {img_idx}: {e}")
+                print(f"ADVERTENCIA: no se pudo recortar pagina {page_idx + 1} imagen {img_idx}: {e}")
             finally:
                 pix = None
 

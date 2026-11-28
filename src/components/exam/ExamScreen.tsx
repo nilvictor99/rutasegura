@@ -1,9 +1,8 @@
 /**
  * ExamScreen — Pantalla principal del examen.
  * Usa el store Zustand para la lógica y componentes reusables para la UI.
- * Diseño moderno con iconos de Lucide y tema claro/oscuro.
  */
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useExamStore } from '@/features/exam/store';
 import { QuestionCard } from './QuestionCard';
@@ -13,9 +12,15 @@ import { TrapBanner } from './TrapBanner';
 import { Button } from '@/components/ui/button';
 import { Clock, X } from 'lucide-react';
 
-// El temporizador (y Ark UI por debajo) se carga solo al montar el examen,
-// manteniéndolo fuera del bundle principal.
+// El temporizador (y Ark UI por debajo) se carga solo al montar el examen.
 const Timer = lazy(() => import('./Timer').then((m) => ({ default: m.Timer })));
+
+const MODE_LABELS: Record<string, string> = {
+  oficial: 'Simulacro oficial',
+  practica: 'Práctica por tema',
+  trampa: 'Entrenamiento de trampas',
+  repaso: 'Repaso de errores',
+};
 
 function TimerSkeleton() {
   return (
@@ -34,10 +39,12 @@ function TimerSkeleton() {
 
 interface ExamScreenProps {
   onFinish: () => void;
+  onTimeUp: () => void;
 }
 
-export function ExamScreen({ onFinish }: ExamScreenProps) {
+export function ExamScreen({ onFinish, onTimeUp }: ExamScreenProps) {
   const {
+    attempt,
     currentQuestion,
     examQuestions,
     answers,
@@ -45,7 +52,6 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
     progress,
     timeRemaining,
     startTime,
-    timeLimitMinutes,
     answerQuestion,
     markForReview,
     nextQuestion,
@@ -53,10 +59,13 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
     goToQuestion,
     finishExam,
     isLastQuestion,
+    isCompleted,
   } = useExamStore();
 
+  const timeoutHandled = useRef(false);
+  const hasTimer = (attempt?.timeLimitMinutes ?? 0) > 0;
   const remaining = timeRemaining();
-  const isTimeUp = remaining !== null && remaining <= 0;
+  const isTimeUp = hasTimer && remaining !== null && remaining <= 0;
   const prog = progress();
   const current = prog.current;
   const total = prog.total;
@@ -64,18 +73,22 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
   const currentQuestionValue = currentQuestion();
   const currentIndex = examQuestions.findIndex((q) => q.id === currentQuestionValue?.id);
 
+  const handleTimeout = useCallback(() => {
+    if (timeoutHandled.current || isCompleted) return;
+    timeoutHandled.current = true;
+    void finishExam().then(onTimeUp);
+  }, [finishExam, isCompleted, onTimeUp]);
+
   useEffect(() => {
-    if (isTimeUp) {
-      void finishExam();
-    }
-  }, [isTimeUp, finishExam]);
+    if (isTimeUp) handleTimeout();
+  }, [isTimeUp, handleTimeout]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key !== ' ' && e.key !== 'ArrowRight') return;
       const active = document.activeElement;
-      if (active instanceof HTMLButtonElement) return;
+      if (active instanceof HTMLButtonElement || active instanceof HTMLInputElement) return;
       e.preventDefault();
       if (!isLastQuestion()) nextQuestion();
     };
@@ -85,13 +98,13 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
 
   if (isTimeUp) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center p-6">
-        <div className="text-red-500 text-4xl mb-2">
+      <div className="flex min-h-[400px] flex-col items-center justify-center p-6 text-center">
+        <div className="mb-2 text-4xl text-red-500">
           <X size={48} strokeWidth={2} />
         </div>
-        <h2 className="text-xl font-bold text-foreground">Tiempo agotado</h2>
-        <p className="text-muted-foreground mb-6">El examen ha finalizado automáticamente.</p>
-        <Button onClick={onFinish} className="w-full">
+        <h1 className="text-xl font-bold text-foreground">Tiempo agotado</h1>
+        <p className="mb-6 text-muted-foreground">El examen ha finalizado automáticamente.</p>
+        <Button onClick={onTimeUp} className="w-full">
           Ver resultados
         </Button>
       </div>
@@ -100,8 +113,8 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
 
   if (examQuestions.length === 0 || !currentQuestionValue) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <div className="text-muted-foreground text-4xl mb-4">
+      <div className="flex min-h-[400px] flex-col items-center justify-center">
+        <div className="mb-4 text-4xl text-muted-foreground">
           <Clock size={48} strokeWidth={2} />
         </div>
         <p className="text-muted-foreground">Cargando examen…</p>
@@ -111,18 +124,11 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
 
   const handleSelect = (option: 'a' | 'b' | 'c' | 'd') => {
     answerQuestion(currentQuestionValue.id, option);
-    if (!isLastQuestion()) {
-      nextQuestion();
-    }
-  };
-
-  const handleFinish = () => {
-    void finishExam();
-    onFinish();
+    if (!isLastQuestion()) nextQuestion();
   };
 
   return (
-    <div className="exam-screen max-w-4xl mx-auto w-full">
+    <div className="exam-screen mx-auto w-full max-w-4xl">
       <TrapBanner />
 
       <AnimatePresence mode="wait">
@@ -131,19 +137,29 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
-          className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-3 px-4"
+          className="mb-6 flex flex-col justify-between gap-3 px-4 md:flex-row md:items-center"
         >
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Simulacro oficial
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {MODE_LABELS[attempt?.mode ?? 'oficial']}
             </span>
-            <h2 className="text-lg font-semibold text-foreground">
+            <h1 className="text-lg font-semibold text-foreground">
               Pregunta {current} de {total}
-            </h2>
+            </h1>
           </div>
-          <Suspense fallback={<TimerSkeleton />}>
-            <Timer startTime={startTime ?? null} durationMinutes={timeLimitMinutes || 40} />
-          </Suspense>
+          {hasTimer ? (
+            <Suspense fallback={<TimerSkeleton />}>
+              <Timer
+                startTime={startTime ?? null}
+                durationMinutes={attempt?.timeLimitMinutes ?? 40}
+                onTimeUp={handleTimeout}
+              />
+            </Suspense>
+          ) : (
+            <div className="rounded-xl bg-card px-4 py-3 text-sm text-muted-foreground shadow-elev">
+              Sin límite de tiempo
+            </div>
+          )}
         </motion.div>
 
         <motion.div
@@ -174,7 +190,7 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
             onSelect={handleSelect}
             onMark={() => markForReview(currentQuestionValue.id)}
             marked={markedForReview.has(currentQuestionValue.id)}
-            showFeedback={false}
+            showFeedback={attempt?.mode === 'practica'}
           />
         </motion.div>
 
@@ -197,7 +213,7 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
               <Button variant="outline" disabled={isLastQuestion()} onClick={nextQuestion}>
                 Siguiente
               </Button>
-              <Button onClick={handleFinish}>Finalizar examen</Button>
+              <Button onClick={onFinish}>Finalizar examen</Button>
             </div>
           </div>
           <p className="mt-2 text-center text-xs text-muted-foreground">⌨ Espacio o →: siguiente</p>
