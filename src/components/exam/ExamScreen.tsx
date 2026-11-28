@@ -3,16 +3,34 @@
  * Usa el store Zustand para la lógica y componentes reusables para la UI.
  * Diseño moderno con iconos de Lucide y tema claro/oscuro.
  */
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useExamStore } from '@/features/exam/store';
-import { Timer } from './Timer';
 import { QuestionCard } from './QuestionCard';
 import { QuestionNavigator } from './QuestionNavigator';
 import { ProgressIndicator } from './ProgressIndicator';
 import { TrapBanner } from './TrapBanner';
 import { Button } from '@/components/ui/button';
 import { Clock, X } from 'lucide-react';
+
+// El temporizador (y Ark UI por debajo) se carga solo al montar el examen,
+// manteniéndolo fuera del bundle principal.
+const Timer = lazy(() => import('./Timer').then((m) => ({ default: m.Timer })));
+
+function TimerSkeleton() {
+  return (
+    <div
+      className="flex items-center gap-4 rounded-xl bg-card px-4 py-3 shadow-elev"
+      aria-hidden="true"
+    >
+      <div className="size-16 shrink-0 animate-pulse rounded-full bg-muted" />
+      <div className="flex flex-col gap-2">
+        <div className="h-6 w-20 animate-pulse rounded bg-muted" />
+        <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+      </div>
+    </div>
+  );
+}
 
 interface ExamScreenProps {
   onFinish: () => void;
@@ -123,7 +141,9 @@ export function ExamScreen({ onFinish }: ExamScreenProps) {
               Pregunta {current} de {total}
             </h2>
           </div>
-          <Timer startTime={startTime ?? null} durationMinutes={timeLimitMinutes || 40} />
+          <Suspense fallback={<TimerSkeleton />}>
+            <Timer startTime={startTime ?? null} durationMinutes={timeLimitMinutes || 40} />
+          </Suspense>
         </motion.div>
 
         <motion.div

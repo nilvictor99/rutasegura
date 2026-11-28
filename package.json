@@ -18,6 +18,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@ark-ui/react": "^5.40.1",
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/geist": "^5.3.0",
     "class-variance-authority": "^0.7.1",
